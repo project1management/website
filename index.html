@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Product Manager</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%235b67d8'/%3E%3Cpath d='M20 18h24v8H28v6h14v8H28v6h16v8H20z' fill='white'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --surface: #ffffff;
+      --text: #1d2939;
+      --muted: #667085;
+      --primary: #5b67d8;
+      --primary-dark: #454fb5;
+      --danger: #d92d20;
+      --border: #e4e7ec;
+      --shadow: 0 8px 24px rgba(16, 24, 40, 0.07);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Arial, sans-serif;
+      color: var(--text);
+      background: var(--bg);
+    }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: not-allowed; opacity: 0.55; }
+    .app { max-width: 1180px; margin: 0 auto; padding: 32px 20px 60px; }
+
+    /* Header */
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
+    .topbar-heading { display: flex; align-items: center; gap: 12px; }
+    .site-logo { width: 48px; height: 48px; border-radius: 12px; object-fit: cover; box-shadow: var(--shadow); }
+    .topbar h1 { margin: 0; font-size: clamp(24px, 4vw, 34px); }
+    .language-btn { border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); padding: 9px 14px; }
+
+    /* Summary */
+    .summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .summary-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px; box-shadow: var(--shadow); }
+    .summary-card span { display: block; color: var(--muted); font-size: 14px; margin-bottom: 6px; }
+    .summary-card strong { font-size: 24px; }
+
+    /* Product form */
+    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 20px; box-shadow: var(--shadow); }
+    .form-grid { display: grid; grid-template-columns: 1fr 0.55fr 1fr auto; align-items: end; gap: 14px; }
+    .field { display: flex; flex-direction: column; gap: 7px; }
+    label { font-size: 14px; font-weight: 700; }
+    input[type="text"], input[type="number"], input[type="search"] {
+      width: 100%; height: 44px; border: 1px solid var(--border); border-radius: 9px; background: #fff; color: var(--text); padding: 0 12px; outline: none;
+    }
+    input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(91, 103, 216, 0.12); }
+    input[type="file"] { width: 100%; max-width: 100%; font-size: 13px; }
+    input[type="file"]::file-selector-button { height: 44px; margin-right: 8px; border: 0; border-radius: 8px; background: #eef0ff; color: var(--primary-dark); padding: 0 12px; cursor: pointer; }
+    [dir="rtl"] input[type="file"]::file-selector-button { margin-right: 0; margin-left: 8px; }
+    .primary-btn { height: 44px; border: 0; border-radius: 9px; background: var(--primary); color: #fff; font-weight: 700; padding: 0 18px; white-space: nowrap; }
+    .primary-btn:hover { background: var(--primary-dark); }
+    .secondary-btn { height: 40px; border: 1px solid var(--border); border-radius: 9px; background: #fff; color: var(--text); padding: 0 14px; }
+    .secondary-btn:hover { background: #f9fafb; }
+    .danger-btn { border: 0; border-radius: 9px; background: #fee4e2; color: var(--danger); height: 40px; padding: 0 14px; }
+    .danger-btn:hover { background: #fecdca; }
+    .error { min-height: 18px; color: var(--danger); font-size: 13px; margin: 10px 0 0; }
+
+    /* Image preview */
+    .preview-wrap { display: none; align-items: center; gap: 12px; margin-top: 14px; }
+    .preview-wrap.visible { display: flex; }
+    .preview { width: 76px; height: 76px; object-fit: cover; border-radius: 10px; border: 1px solid var(--border); }
+
+    /* Search and grid */
+    .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin: 28px 0 14px; }
+    .toolbar h2 { margin: 0; font-size: 20px; }
+    .search { max-width: 280px; }
+
+    /* PDF selection and export controls */
+    .selection-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 18px 0 12px; }
+    .selection-label { margin-inline-start: 4px; color: var(--muted); font-size: 14px; }
+    .export-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .export-btn { min-height: 40px; border: 1px solid var(--primary); border-radius: 9px; background: #fff; color: var(--primary-dark); padding: 0 12px; font-weight: 700; }
+    .export-btn.primary-export { background: var(--primary); color: #fff; }
+    .export-btn:not(:disabled):hover { filter: brightness(.96); }
+    .export-status { width: 100%; min-height: 20px; color: var(--muted); font-size: 13px; }
+    .product-card { position: relative; }
+    .card-check { position: absolute; z-index: 2; inset-block-start: 12px; inset-inline-start: 12px; width: 22px; height: 22px; accent-color: var(--primary); }
+
+    /* Hidden, fixed-width render surface for PDF pages */
+    #pdfExportRoot { position: fixed; left: -10000px; top: 0; width: 794px; background: #fff; }
+
+    .product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+    .product-card { min-width: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); }
+    .product-card img { width: 100%; height: 180px; object-fit: cover; display: block; background: #eef0f3; }
+    .card-content { padding: 16px; }
+    .product-name { margin: 0 0 8px; overflow-wrap: anywhere; font-size: 17px; }
+    .product-price { color: var(--primary-dark); font-size: 18px; font-weight: 800; }
+    .card-actions { display: flex; gap: 8px; margin-top: 16px; }
+    .card-actions button { flex: 1; }
+    .empty { grid-column: 1 / -1; border: 1px dashed var(--border); border-radius: 14px; padding: 42px 20px; text-align: center; color: var(--muted); background: rgba(255,255,255,.55); }
+
+    /* Edit modal */
+    .modal { position: fixed; inset: 0; z-index: 10; display: none; align-items: center; justify-content: center; background: rgba(16,24,40,.48); padding: 20px; }
+    .modal.open { display: flex; }
+    .modal-box { width: min(480px, 100%); max-height: 90vh; overflow: auto; background: var(--surface); border-radius: 16px; padding: 20px; box-shadow: 0 20px 50px rgba(16,24,40,.2); }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+    .modal-head h2 { margin: 0; }
+    .close-btn { width: 36px; height: 36px; border: 1px solid var(--border); border-radius: 50%; background: #fff; }
+    .edit-form { display: grid; gap: 14px; }
+
+    /* Print fallback: print the product grid when the CDN PDF libraries are unavailable */
+    @media print {
+      body { background: #fff; }
+      .topbar, .summary, .panel, .toolbar, .selection-toolbar, .modal, .card-actions, .card-check { display: none !important; }
+      .app { max-width: none; padding: 0; }
+      .product-grid { grid-template-columns: repeat(2, 1fr); }
+      .product-card { break-inside: avoid; box-shadow: none; }
+    }
+
+    @media (max-width: 760px) {
+      .app { padding: 20px 14px 40px; }
+      .form-grid { grid-template-columns: 1fr 1fr; }
+      .form-grid .field:nth-child(3) { grid-column: 1 / -1; }
+      .form-grid .primary-btn { grid-column: 1 / -1; }
+      .toolbar { align-items: stretch; flex-direction: column; }
+      .search { max-width: none; }
+    }
+    @media (max-width: 470px) {
+      .summary { grid-template-columns: 1fr; }
+      .form-grid { grid-template-columns: 1fr; }
+      .form-grid .field:nth-child(3), .form-grid .primary-btn { grid-column: auto; }
+      .topbar { align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="topbar-heading">
+        <img class="site-logo" src="https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&amp;fit=crop&amp;w=120&amp;q=80" alt="Product management">
+        <h1 id="pageTitle">Product Manager</h1>
+      </div>
+      <button class="language-btn" id="languageBtn" type="button">العربية</button>
+    </header>
+
+    <section class="summary" aria-label="Product summary">
+      <div class="summary-card"><span id="countLabel">Total products</span><strong id="productCount">0</strong></div>
+      <div class="summary-card"><span id="totalLabel">Total value</span><strong id="totalPrice">S.P 0.00</strong></div>
+    </section>
+
+    <section class="panel" aria-labelledby="formTitle">
+      <h2 id="formTitle" hidden>Add product</h2>
+      <form id="productForm" novalidate>
+        <div class="form-grid">
+          <div class="field">
+            <label id="nameLabel" for="productName">Product name</label>
+            <input id="productName" type="text" placeholder="Enter product name">
+          </div>
+          <div class="field">
+            <label id="priceLabel" for="productPrice">Price</label>
+            <input id="productPrice" type="number" min="0.01" step="0.01" placeholder="0.00">
+          </div>
+          <div class="field">
+            <label id="imageLabel" for="productImage">Product image</label>
+            <input id="productImage" type="file" accept="image/*">
+          </div>
+          <button class="primary-btn" id="addButton" type="submit">Add Product</button>
+        </div>
+        <div class="preview-wrap" id="previewWrap"><img class="preview" id="imagePreview" alt="Selected product preview"><span id="previewText">Image preview</span></div>
+        <p class="error" id="formError" role="alert"></p>
+      </form>
+    </section>
+
+    <section>
+      <div class="toolbar">
+        <h2 id="listTitle">Products</h2>
+        <input class="search" id="searchInput" type="search" placeholder="Search products..." aria-label="Search products">
+      </div>
+
+      <!-- PDF selection controls -->
+      <div class="selection-toolbar">
+        <button class="secondary-btn" id="selectAllBtn" type="button">Select all</button>
+        <span class="selection-label" id="selectionLabel">0 of 0 selected</span>
+        <div class="export-actions">
+          <button class="export-btn primary-export" id="exportAllBtn" type="button">Download all as PDF</button>
+          <button class="export-btn" id="exportSelectedBtn" type="button" disabled>Download selected as PDF</button>
+          <button class="export-btn" id="exportFilteredBtn" type="button" hidden>Download filtered as PDF</button>
+          <button class="export-btn" id="printBtn" type="button">Print / Save as PDF</button>
+        </div>
+        <div class="export-status" id="exportStatus" role="status"></div>
+      </div>
+
+      <div class="product-grid" id="productGrid"></div>
+    </section>
+  </main>
+
+  <div class="modal" id="editModal" role="dialog" aria-modal="true" aria-labelledby="editTitle">
+    <div class="modal-box">
+      <div class="modal-head"><h2 id="editTitle">Edit Product</h2><button class="close-btn" id="closeModal" type="button" aria-label="Close">×</button></div>
+      <form class="edit-form" id="editForm" novalidate>
+        <div class="field"><label id="editNameLabel" for="editName">Product name</label><input id="editName" type="text"></div>
+        <div class="field"><label id="editPriceLabel" for="editPrice">Price</label><input id="editPrice" type="number" min="0.01" step="0.01"></div>
+        <div class="field"><label id="editImageLabel" for="editImage">Product image</label><input id="editImage" type="file" accept="image/*"></div>
+        <div class="preview-wrap" id="editPreviewWrap"><img class="preview" id="editPreview" alt="Current product image"><span id="editPreviewText">Current image</span></div>
+        <p class="error" id="editError" role="alert"></p>
+        <button class="primary-btn" id="saveEditButton" type="submit">Save Changes</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- PDF libraries loaded from cdnjs; html2canvas and jsPDF render the HTML into an A4 PDF. -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <!-- Hidden export document used by html2canvas -->
+  <div id="pdfExportRoot" aria-hidden="true"></div>
+
+  <script>
+    // Initial products and language state
+    const STORAGE_KEY = 'product-manager-products';
+    let products = loadProducts();
+    let selectedImage = '';
+    let editImage = '';
+    let editingId = null;
+    let currentLanguage = 'en';
+    const selectedIds = new Set();
+
+    const productForm = document.getElementById('productForm');
+    const productName = document.getElementById('productName');
+    const productPrice = document.getElementById('productPrice');
+    const productImage = document.getElementById('productImage');
+    const formError = document.getElementById('formError');
+    const previewWrap = document.getElementById('previewWrap');
+    const imagePreview = document.getElementById('imagePreview');
+    const productGrid = document.getElementById('productGrid');
+    const searchInput = document.getElementById('searchInput');
+
+    // Load saved products from localStorage
+    function loadProducts() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+      catch (error) { return []; }
+    }
+
+    // Save products and refresh the display
+    function saveProducts() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(products));
+      renderProducts();
+    }
+
+    // Convert a selected file to Base64 and show a preview
+    function readImage(file, previewImage, previewWrapper, callback) {
+      if (!file) return;
+      if (!file.type.startsWith('image/')) {
+        callback('', currentLanguage === 'en' ? 'Please select an image file.' : 'يرجى اختيار ملف صورة.');
+        return;
+      }
+      if (file.size > 2 * 1024 * 1024) {
+        callback('', currentLanguage === 'en' ? 'Image exceeds the 2MB limit.' : 'حجم الصورة يتجاوز الحد الأقصى 2 ميجابايت.');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        previewImage.src = reader.result;
+        previewWrapper.classList.add('visible');
+        callback(reader.result, '');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // Preview the image selected in the add form
+    productImage.addEventListener('change', () => {
+      formError.textContent = '';
+      readImage(productImage.files[0], imagePreview, previewWrap, (base64, error) => {
+        selectedImage = base64;
+        if (error) {
+          formError.textContent = error;
+          previewWrap.classList.remove('visible');
+          productImage.value = '';
+        }
+      });
+    });
+
+    // Add a product with validation
+    productForm.addEventListener('submit', event => {
+      event.preventDefault();
+      const name = productName.value.trim();
+      const price = Number(productPrice.value);
+
+      if (!name) {
+        formError.textContent = currentLanguage === 'en' ? 'Product name is required.' : 'اسم المنتج مطلوب.';
+        productName.focus();
+        return;
+      }
+      if (!productPrice.value || !Number.isFinite(price) || price <= 0) {
+        formError.textContent = currentLanguage === 'en' ? 'Enter a valid price greater than 0.' : 'أدخل سعرًا صحيحًا أكبر من صفر.';
+        productPrice.focus();
+        return;
+      }
+      if (!selectedImage) {
+        formError.textContent = currentLanguage === 'en' ? 'Please select a product image.' : 'يرجى اختيار صورة للمنتج.';
+        productImage.focus();
+        return;
+      }
+
+      products.unshift({ id: Date.now().toString(), name, price, image: selectedImage });
+      saveProducts();
+      productForm.reset();
+      selectedImage = '';
+      previewWrap.classList.remove('visible');
+      formError.textContent = '';
+    });
+
+    // Filter products by name
+    searchInput.addEventListener('input', renderProducts);
+
+    function getFilteredProducts() {
+      const query = searchInput.value.trim().toLowerCase();
+      return products.filter(product => product.name.toLowerCase().includes(query));
+    }
+
+    // Render cards and live totals
+    function renderProducts() {
+      const query = searchInput.value.trim().toLowerCase();
+      const filtered = getFilteredProducts();
+      const total = products.reduce((sum, product) => sum + Number(product.price), 0);
+
+      document.getElementById('productCount').textContent = products.length;
+      document.getElementById('totalPrice').textContent = 'S.P ' + total.toFixed(2);
+
+      if (filtered.length === 0) {
+        productGrid.innerHTML = '<div class="empty">' + (products.length ? (currentLanguage === 'en' ? 'No matching products.' : 'لا توجد منتجات مطابقة.') : (currentLanguage === 'en' ? 'No products yet.' : 'لا توجد منتجات بعد.')) + '</div>';
+        return;
+      }
+
+      productGrid.innerHTML = filtered.map(product => `
+        <article class="product-card">
+          <input class="card-check" type="checkbox" data-id="${product.id}" aria-label="${currentLanguage === 'en' ? 'Select' : 'تحديد'} ${escapeHtml(product.name)}" ${selectedIds.has(product.id) ? 'checked' : ''}>
+          <img src="${product.image}" alt="${escapeHtml(product.name)}">
+          <div class="card-content">
+            <h3 class="product-name">${escapeHtml(product.name)}</h3>
+            <div class="product-price">S.P ${Number(product.price).toFixed(2)}</div>
+            <div class="card-actions">
+              <button class="secondary-btn edit-btn" type="button" data-id="${product.id}">${currentLanguage === 'en' ? 'Edit' : 'تعديل'}</button>
+              <button class="danger-btn delete-btn" type="button" data-id="${product.id}">${currentLanguage === 'en' ? 'Delete' : 'حذف'}</button>
+            </div>
+          </div>
+        </article>
+      `).join('');
+
+      document.querySelectorAll('.delete-btn').forEach(button => button.addEventListener('click', () => deleteProduct(button.dataset.id)));
+      document.querySelectorAll('.edit-btn').forEach(button => button.addEventListener('click', () => openEdit(button.dataset.id)));
+      document.querySelectorAll('.card-check').forEach(checkbox => checkbox.addEventListener('change', () => {
+        if (checkbox.checked) selectedIds.add(checkbox.dataset.id);
+        else selectedIds.delete(checkbox.dataset.id);
+        updateSelectionUI();
+      }));
+      updateSelectionUI();
+    }
+
+    function escapeHtml(value) {
+      const element = document.createElement('div');
+      element.textContent = value;
+      return element.innerHTML;
+    }
+
+    // PDF selection controls
+    function updateSelectionUI() {
+      const visible = getFilteredProducts();
+      const visibleSelected = visible.filter(product => selectedIds.has(product.id)).length;
+      const selectedCount = products.filter(product => selectedIds.has(product.id)).length;
+      const english = currentLanguage === 'en';
+      document.getElementById('selectionLabel').textContent = english
+        ? `${selectedCount} of ${products.length} selected`
+        : `تم تحديد ${selectedCount} من ${products.length}`;
+      document.getElementById('selectAllBtn').textContent = visible.length > 0 && visibleSelected === visible.length
+        ? (english ? 'Deselect all' : 'إلغاء تحديد الكل')
+        : (english ? 'Select all' : 'تحديد الكل');
+      document.getElementById('exportSelectedBtn').disabled = selectedCount === 0;
+      document.getElementById('exportFilteredBtn').hidden = searchInput.value.trim() === '';
+    }
+
+    document.getElementById('selectAllBtn').addEventListener('click', () => {
+      const visible = getFilteredProducts();
+      const allVisibleSelected = visible.length > 0 && visible.every(product => selectedIds.has(product.id));
+      visible.forEach(product => allVisibleSelected ? selectedIds.delete(product.id) : selectedIds.add(product.id));
+      document.querySelectorAll('.card-check').forEach(checkbox => {
+        checkbox.checked = selectedIds.has(checkbox.dataset.id);
+      });
+      updateSelectionUI();
+    });
+
+    document.getElementById('printBtn').addEventListener('click', () => window.print());
+
+    // Compress a Base64 image before adding it to the PDF render surface
+    async function makePdfThumbnail(dataUrl) {
+      if (!dataUrl) return '';
+      return new Promise(resolve => {
+        const image = new Image();
+        image.onload = () => {
+          const canvas = document.createElement('canvas');
+          const maxWidth = 120;
+          const maxHeight = 90;
+          const ratio = Math.min(maxWidth / image.width, maxHeight / image.height, 1);
+          canvas.width = Math.max(1, Math.round(image.width * ratio));
+          canvas.height = Math.max(1, Math.round(image.height * ratio));
+          canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL('image/jpeg', 0.72));
+        };
+        image.onerror = () => resolve('');
+        image.src = dataUrl;
+      });
+    }
+
+    // Generate an HTML-rendered A4 PDF in small, fixed-height page chunks
+    async function exportProducts(mode, button) {
+      let exportList = [];
+      if (mode === 'all') exportList = [...products];
+      if (mode === 'selected') exportList = products.filter(product => selectedIds.has(product.id));
+      if (mode === 'filtered') exportList = getFilteredProducts();
+
+      if (exportList.length === 0) {
+        document.getElementById('exportStatus').textContent = currentLanguage === 'en'
+          ? 'There are no products to export.'
+          : 'لا توجد منتجات للتصدير.';
+        return;
+      }
+      if (!window.html2canvas || !window.jspdf) {
+        document.getElementById('exportStatus').textContent = currentLanguage === 'en'
+          ? 'PDF library unavailable. Use Print / Save as PDF.'
+          : 'مكتبة PDF غير متاحة. استخدم طباعة / حفظ PDF.';
+        return;
+      }
+
+      const status = document.getElementById('exportStatus');
+      const exportButtons = document.querySelectorAll('.export-btn');
+      const english = currentLanguage === 'en';
+      const originalLabel = button.textContent;
+      button.disabled = true;
+      button.textContent = english ? 'Generating...' : 'جارٍ الإنشاء...';
+      exportButtons.forEach(item => { if (item !== button) item.disabled = true; });
+      status.textContent = english ? 'Preparing your PDF...' : 'جارٍ إعداد ملف PDF...';
+
+      try {
+        const root = document.getElementById('pdfExportRoot');
+        root.dir = currentLanguage;
+        root.innerHTML = '';
+        const pdf = new window.jspdf.jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
+        const chunks = [];
+        for (let index = 0; index < exportList.length; index += 5) chunks.push(exportList.slice(index, index + 5));
+
+        for (let pageIndex = 0; pageIndex < chunks.length; pageIndex++) {
+          const thumbEntries = await Promise.all(chunks[pageIndex].map(async product => ({
+            product,
+            thumbnail: await makePdfThumbnail(product.image)
+          })));
+          const isLast = pageIndex === chunks.length - 1;
+          const total = exportList.reduce((sum, product) => sum + Number(product.price), 0);
+          const title = english ? 'Products List' : 'قائمة المنتجات';
+          const dateLabel = english ? 'Export date' : 'تاريخ التصدير';
+          const countLabel = english ? 'Products' : 'المنتجات';
+          const nameLabel = english ? 'Product' : 'المنتج';
+          const priceLabel = english ? 'Price' : 'السعر';
+          const totalLabel = english ? 'Total price' : 'السعر الإجمالي';
+          const date = new Date().toLocaleDateString(english ? 'en-CA' : 'ar-EG');
+
+          root.innerHTML = `
+            <section style="width:794px;height:1123px;background:#fff;color:#172219;font-family:Arial,Tahoma,sans-serif;padding:42px 46px;direction:${english ? 'ltr' : 'rtl'};box-sizing:border-box;position:relative">
+              <div style="border-bottom:2px solid #172219;padding-bottom:18px;margin-bottom:22px">
+                <div style="font-size:28px;font-weight:700">${title}</div>
+                <div style="margin-top:8px;font-size:14px;color:#667085">${dateLabel}: ${escapeHtml(date)} &nbsp; | &nbsp; ${countLabel}: ${exportList.length}</div>
+              </div>
+              <table style="width:100%;border-collapse:collapse;table-layout:fixed">
+                <thead><tr>
+                  ${english ? '' : `<th style="width:105px;text-align:center;border-bottom:1px solid #d0d5dd;padding:10px">${''}</th>`}
+                  <th style="text-align:${english ? 'left' : 'right'};border-bottom:1px solid #d0d5dd;padding:10px;font-size:14px">${nameLabel}</th>
+                  <th style="width:130px;text-align:${english ? 'right' : 'left'};border-bottom:1px solid #d0d5dd;padding:10px;font-size:14px">${priceLabel}</th>
+                  ${english ? `<th style="width:105px;text-align:center;border-bottom:1px solid #d0d5dd;padding:10px"></th>` : ''}
+                </tr></thead>
+                <tbody>${thumbEntries.map(({ product, thumbnail }) => `
+                  <tr style="break-inside:avoid">
+                    ${english ? `<td style="width:105px;padding:12px;border-bottom:1px solid #e4e7ec;text-align:center">${thumbnail ? `<img src="${thumbnail}" style="width:88px;height:66px;object-fit:cover;border-radius:6px">` : ''}</td>` : ''}
+                    <td style="padding:12px;border-bottom:1px solid #e4e7ec;font-size:17px;font-weight:700">${escapeHtml(product.name)}</td>
+                    <td style="width:130px;padding:12px;border-bottom:1px solid #e4e7ec;text-align:${english ? 'right' : 'left'};font-size:16px">S.P ${Number(product.price).toFixed(2)}</td>
+                    ${english ? '' : `<td style="width:105px;padding:12px;border-bottom:1px solid #e4e7ec;text-align:center">${thumbnail ? `<img src="${thumbnail}" style="width:88px;height:66px;object-fit:cover;border-radius:6px">` : ''}</td>`}
+                  </tr>`).join('')}
+                </tbody>
+              </table>
+              ${isLast ? `<div style="margin-top:18px;border-top:2px solid #172219;padding-top:14px;font-size:18px;font-weight:700;text-align:${english ? 'right' : 'left'}">${totalLabel}: S.P ${total.toFixed(2)}</div>` : ''}
+              <div style="position:absolute;bottom:28px;left:46px;right:46px;border-top:1px solid #d0d5dd;padding-top:10px;text-align:center;font-size:12px;color:#667085">${pageIndex + 1} / ${chunks.length}</div>
+            </section>`;
+
+          const canvas = await window.html2canvas(root.firstElementChild, { scale: 1.5, useCORS: true, backgroundColor: '#ffffff', logging: false });
+          const image = canvas.toDataURL('image/jpeg', 0.82);
+          if (pageIndex > 0) pdf.addPage('a4', 'portrait');
+          pdf.addImage(image, 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
+          await new Promise(resolve => requestAnimationFrame(resolve));
+        }
+
+        const date = new Date().toISOString().slice(0, 10);
+        pdf.save(`products-${date}.pdf`);
+        status.textContent = english ? 'PDF downloaded successfully.' : 'تم تنزيل ملف PDF بنجاح.';
+        root.innerHTML = '';
+      } catch (error) {
+        status.textContent = english ? 'Could not create the PDF. Please try Print / Save as PDF.' : 'تعذر إنشاء PDF. استخدم طباعة / حفظ PDF.';
+      } finally {
+        button.textContent = originalLabel;
+        document.querySelectorAll('.export-btn').forEach(item => { item.disabled = false; });
+        updateSelectionUI();
+      }
+    }
+
+    document.getElementById('exportAllBtn').addEventListener('click', event => exportProducts('all', event.currentTarget));
+    document.getElementById('exportSelectedBtn').addEventListener('click', event => exportProducts('selected', event.currentTarget));
+    document.getElementById('exportFilteredBtn').addEventListener('click', event => exportProducts('filtered', event.currentTarget));
+
+    // Delete a product
+    function deleteProduct(id) {
+      const confirmMessage = currentLanguage === 'en' ? 'Delete this product?' : 'هل تريد حذف هذا المنتج؟';
+      if (confirm(confirmMessage)) {
+        products = products.filter(product => product.id !== id);
+        selectedIds.delete(id);
+        saveProducts();
+      }
+    }
+
+    // Edit modal controls
+    const editModal = document.getElementById('editModal');
+    const editForm = document.getElementById('editForm');
+    const editName = document.getElementById('editName');
+    const editPrice = document.getElementById('editPrice');
+    const editImageInput = document.getElementById('editImage');
+    const editError = document.getElementById('editError');
+    const editPreview = document.getElementById('editPreview');
+    const editPreviewWrap = document.getElementById('editPreviewWrap');
+
+    function openEdit(id) {
+      const product = products.find(item => item.id === id);
+      if (!product) return;
+      editingId = id;
+      editImage = product.image;
+      editName.value = product.name;
+      editPrice.value = product.price;
+      editImageInput.value = '';
+      editError.textContent = '';
+      editPreview.src = product.image;
+      editPreviewWrap.classList.add('visible');
+      editModal.classList.add('open');
+      editName.focus();
+    }
+
+    function closeEdit() {
+      editModal.classList.remove('open');
+      editingId = null;
+      editImage = '';
+    }
+
+    document.getElementById('closeModal').addEventListener('click', closeEdit);
+    editModal.addEventListener('click', event => { if (event.target === editModal) closeEdit(); });
+
+    editImageInput.addEventListener('change', () => {
+      editError.textContent = '';
+      readImage(editImageInput.files[0], editPreview, editPreviewWrap, (base64, error) => {
+        if (error) {
+          editError.textContent = error;
+          editImageInput.value = '';
+        } else {
+          editImage = base64;
+        }
+      });
+    });
+
+    editForm.addEventListener('submit', event => {
+      event.preventDefault();
+      const name = editName.value.trim();
+      const price = Number(editPrice.value);
+      if (!name) { editError.textContent = currentLanguage === 'en' ? 'Product name is required.' : 'اسم المنتج مطلوب.'; return; }
+      if (!editPrice.value || !Number.isFinite(price) || price <= 0) { editError.textContent = currentLanguage === 'en' ? 'Enter a valid price greater than 0.' : 'أدخل سعرًا صحيحًا أكبر من صفر.'; return; }
+      products = products.map(product => product.id === editingId ? { ...product, name, price, image: editImage } : product);
+      saveProducts();
+      closeEdit();
+    });
+
+    // Language toggle for English and Arabic RTL
+    const translations = {
+      en: { title:'Product Manager', lang:'العربية', count:'Total products', total:'Total value', name:'Product name', price:'Price', image:'Product image', add:'Add Product', search:'Search products...', list:'Products', editTitle:'Edit Product', editName:'Product name', editPrice:'Price', editImage:'Product image', save:'Save Changes', preview:'Image preview', editPreview:'Current image', all:'Download all as PDF', selected:'Download selected as PDF', filtered:'Download filtered as PDF', print:'Print / Save as PDF', selectAll:'Select all', deselectAll:'Deselect all' },
+      ar: { title:'إدارة المنتجات', lang:'English', count:'إجمالي المنتجات', total:'القيمة الإجمالية', name:'اسم المنتج', price:'السعر', image:'صورة المنتج', add:'إضافة منتج', search:'ابحث عن منتج...', list:'المنتجات', editTitle:'تعديل المنتج', editName:'اسم المنتج', editPrice:'السعر', editImage:'صورة المنتج', save:'حفظ التغييرات', preview:'معاينة الصورة', editPreview:'الصورة الحالية', all:'تنزيل الكل PDF', selected:'تنزيل المحدد PDF', filtered:'تنزيل النتائج PDF', print:'طباعة / حفظ PDF', selectAll:'تحديد الكل', deselectAll:'إلغاء تحديد الكل', }
+    };
+
+    document.getElementById('languageBtn').addEventListener('click', () => {
+      currentLanguage = currentLanguage === 'en' ? 'ar' : 'en';
+      const text = translations[currentLanguage];
+      document.documentElement.lang = currentLanguage;
+      document.documentElement.dir = currentLanguage === 'ar' ? 'rtl' : 'ltr';
+      document.getElementById('pageTitle').textContent = text.title;
+      document.getElementById('languageBtn').textContent = text.lang;
+      document.getElementById('countLabel').textContent = text.count;
+      document.getElementById('totalLabel').textContent = text.total;
+      document.getElementById('nameLabel').textContent = text.name;
+      document.getElementById('priceLabel').textContent = text.price;
+      document.getElementById('imageLabel').textContent = text.image;
+      document.getElementById('addButton').textContent = text.add;
+      document.getElementById('searchInput').placeholder = text.search;
+      document.getElementById('listTitle').textContent = text.list;
+      document.getElementById('editTitle').textContent = text.editTitle;
+      document.getElementById('editNameLabel').textContent = text.editName;
+      document.getElementById('editPriceLabel').textContent = text.editPrice;
+      document.getElementById('editImageLabel').textContent = text.editImage;
+      document.getElementById('saveEditButton').textContent = text.save;
+      document.getElementById('previewText').textContent = text.preview;
+      document.getElementById('editPreviewText').textContent = text.editPreview;
+      document.getElementById('exportAllBtn').textContent = text.all;
+      document.getElementById('exportSelectedBtn').textContent = text.selected;
+      document.getElementById('exportFilteredBtn').textContent = text.filtered;
+      document.getElementById('printBtn').textContent = text.print;
+      renderProducts();
+    });
+
+    // First render
+    renderProducts();
+  </script>
+</body>
+</html>
